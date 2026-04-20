@@ -1,0 +1,36 @@
+name: Process Code Review
+
+on:
+  pull_request_target:
+    types: [opened, synchronize]
+    branches:
+      - main
+
+permissions: {}
+
+jobs:
+  pr-code-review:
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+      contents: read
+    env:
+      VERIFY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Checkout PR branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.ref }}
+          repository: ${{ github.event.pull_request.head.repo.full_name }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Restore scripts from base and run review
+        run: |
+          git fetch origin ${{ github.event.pull_request.base.ref }}:upstream/${{ github.event.pull_request.base.ref }}
+          git checkout upstream/${{ github.event.pull_request.base.ref }} -- scripts
+          python scripts/ci/codegen_cal.py --job check
